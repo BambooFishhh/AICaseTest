@@ -4,8 +4,8 @@ FROM node:20-alpine AS builder
 WORKDIR /build
 
 # 利用 Docker 缓存，先安装依赖
-COPY package.json ./
-RUN npm config set registry https://registry.npmmirror.com && npm install
+COPY package.json package-lock.json ./
+RUN npm config set registry https://registry.npmmirror.com && npm ci
 
 # 复制源码并构建
 COPY . .

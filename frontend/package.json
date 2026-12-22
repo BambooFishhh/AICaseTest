@@ -17,7 +17,6 @@
     "echarts": "^5.6.0",
     "element-plus": "^2.14.3",
     "marked": "^18.0.9",
-    "markmap-lib": "^0.18.12",
     "markmap-view": "^0.18.12",
     "pinia": "^2.1.0",
     "vue": "^3.4.0",
