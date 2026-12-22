@@ -39,7 +39,7 @@
 - `JwtAuthFilter`：Bearer 解析 → SecurityContext（ROLE_USER/ROLE_ADMIN）
 - `SecurityConfig`：放行 auth/health/swagger；其余认证；settings/stats 仅 ADMIN；无状态
 - `Project.userId`；`ProjectAccessService.assertProjectAccess(projectId)`：非 ADMIN 只能访问自己的项目，覆盖项目/用例/执行/脑图/覆盖率/测试集/备份等接口
-- `DataInitializer`：无用户 → 创建 admin（密码 `APP_ADMIN_PASSWORD` 默认 admin123）；存量项目 userId 为空 → 归 admin
+- `DataInitializer`：无用户 → 创建 admin（密码 `APP_ADMIN_PASSWORD` 默认 [旧口令已移除]）；存量项目 userId 为空 → 归 admin
 
 ### 3.2 前端
 

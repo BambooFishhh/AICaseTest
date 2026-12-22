@@ -16,6 +16,7 @@ class SecurityKeyGuardTest {
         ReflectionTestUtils.setField(guard, "adminPassword", admin);
         ReflectionTestUtils.setField(guard, "milvusPassword", milvus);
         ReflectionTestUtils.setField(guard, "mcpBridgeToken", mcp);
+        ReflectionTestUtils.setField(guard, "llmBaseUrl", "https://example.invalid/v1");
         return guard;
     }
 
@@ -27,6 +28,14 @@ class SecurityKeyGuardTest {
                 "some-milvus-password",
                 "some-mcp-token");
         assertDoesNotThrow(guard::afterPropertiesSet);
+    }
+
+    @Test
+    void requiresExplicitModelEndpoint() {
+        SecurityKeyGuard guard = guardWith("jwt", "admin", "milvus", "mcp");
+        ReflectionTestUtils.setField(guard, "llmBaseUrl", " ");
+        IllegalStateException ex = assertThrows(IllegalStateException.class, guard::afterPropertiesSet);
+        assertTrue(ex.getMessage().contains("LLM_BASE_URL"));
     }
 
     @Test

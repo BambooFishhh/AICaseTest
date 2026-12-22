@@ -879,7 +879,7 @@
         type="textarea"
         :rows="18"
         class="presteps-editor"
-        placeholder='[{"action":"输入用户名","target":"用户名输入框","type":"input","inputValue":"admin123","uiSelector":{"type":"css","value":"input[placeholder*=用户名]"}}]'
+        placeholder='[{"action":"输入用户名","target":"用户名输入框","type":"input","inputValue":"<username>","uiSelector":{"type":"css","value":"input[placeholder*=用户名]"}}]'
       />
       <div class="form-tip">
         JSON 数组，每步含 action / target / type（input / ui_action / state_assert）等字段；执行用例前按顺序执行，常用于登录态准备
@@ -2024,14 +2024,14 @@ function applyAdminLoginPreSteps() {
       action: '输入用户名',
       target: '用户名输入框',
       type: 'input',
-      inputValue: 'admin123',
+      inputValue: '<username>',
       uiSelector: { type: 'css', value: 'input[placeholder*="用户名"]' }
     },
     {
       action: '输入密码',
       target: '密码输入框',
       type: 'input',
-      inputValue: 'admin123',
+      inputValue: '<password>',
       uiSelector: { type: 'css', value: 'input[placeholder*="密码"]' }
     },
     {

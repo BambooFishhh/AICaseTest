@@ -83,7 +83,7 @@ public class McpClientManager {
     @Value("${app.mcp.bridge-url:http://127.0.0.1:8000}")
     private String mcpBridgeUrl;
 
-    @Value("${app.mcp.bridge-token:aicasetest-mcp-local}")
+    @Value("${app.mcp.bridge-token:}")
     private String mcpBridgeToken;
 
     @Value("${app.mcp.request-timeout-seconds:60}")

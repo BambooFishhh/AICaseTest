@@ -8,7 +8,6 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
-import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -50,7 +49,7 @@ class LlmServiceChatJsonSchemaTest {
         llmService = new LlmService();
         ReflectionTestUtils.setField(llmService, "chatClientBuilder", builder);
         ReflectionTestUtils.setField(llmService, "chatModel", mock(org.springframework.ai.chat.model.ChatModel.class));
-        ReflectionTestUtils.setField(llmService, "embeddingModel", mock(EmbeddingModel.class));
+        ReflectionTestUtils.setField(llmService, "embeddingService", mock(EmbeddingService.class));
         ReflectionTestUtils.setField(llmService, "telemetryService", mock(TelemetryService.class));
         ReflectionTestUtils.setField(llmService, "model", "qwen3.7-max");
     }

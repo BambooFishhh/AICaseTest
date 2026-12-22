@@ -3,12 +3,15 @@ param(
     [string]$BackupRoot = "",
     [string]$MysqlContainer = "",
     [string]$MysqlUser = "root",
-    [string]$MysqlPassword = "root",
+
     [string]$MysqlDatabase = "aicasetest"
 )
 
 # vT4: 数据/输出文件备份 + 可选 MySQL dump
 $ErrorActionPreference = "Stop"
+if ($MysqlContainer -and [string]::IsNullOrWhiteSpace($env:MYSQL_PWD)) {
+    throw "Set MYSQL_PWD in the process environment before backing up MySQL."
+}
 Set-Location $ProjectRoot
 if (-not $BackupRoot) {
     $BackupRoot = Join-Path $ProjectRoot "backups"
@@ -24,8 +27,9 @@ if (Test-Path "outputs") {
     Copy-Item -Recurse -Force "outputs" (Join-Path $target "outputs")
 }
 if ($MysqlContainer) {
-    docker exec $MysqlContainer sh -c "MYSQL_PWD='$MysqlPassword' mysqldump -u$MysqlUser --single-transaction $MysqlDatabase" |
+    docker exec --env MYSQL_PWD $MysqlContainer mysqldump --user=$MysqlUser --single-transaction $MysqlDatabase |
         Set-Content -Encoding UTF8 (Join-Path $target "mysql.sql")
+    if ($LASTEXITCODE -ne 0) { throw "MySQL backup failed" }
 }
 
 Write-Output "backup created: $target"

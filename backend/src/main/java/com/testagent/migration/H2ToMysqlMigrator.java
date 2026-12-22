@@ -119,7 +119,7 @@ public class H2ToMysqlMigrator implements CommandLineRunner {
             log.info("Skip table {}: not found in H2", table);
             return false;
         }
-        String select = "SELECT * FROM " + table;
+        String select = "SELECT * FROM " + table + sourceFilter(table);
         try (Statement st = src.createStatement();
              ResultSet rs = st.executeQuery(select)) {
             ResultSetMetaData md = rs.getMetaData();
@@ -197,9 +197,14 @@ public class H2ToMysqlMigrator implements CommandLineRunner {
         }
     }
 
+    // 旧版 H2 可能仍有明文密钥。读取与校验使用同一过滤条件，不把该行带入新库。
+    private static String sourceFilter(String table) {
+        return "system_settings".equals(table) ? " WHERE setting_key <> 'llm_api_key'" : "";
+    }
+
     private long count(Connection conn, String quotedOrRawTable) throws Exception {
         try (Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + quotedOrRawTable)) {
+             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + quotedOrRawTable + sourceFilter(quotedOrRawTable))) {
             rs.next();
             return rs.getLong(1);
         }

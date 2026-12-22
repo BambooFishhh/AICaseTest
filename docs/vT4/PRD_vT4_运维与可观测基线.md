@@ -43,7 +43,7 @@ management:
 ### 3.2 备份
 
 ```powershell
-.\scripts\backup-v5.ps1 -MysqlContainer aicasetest-mysql -MysqlPassword aicasetest123
+.\scripts\backup-v5.ps1 -MysqlContainer aicasetest-mysql  # 通过进程环境变量 MYSQL_PWD 提供口令
 ```
 
 输出 `backups/app-backup-{时间戳}/`，包含 `data/`、`outputs/` 与可选的 `mysql.sql`。

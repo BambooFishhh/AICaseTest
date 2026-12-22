@@ -16,7 +16,6 @@ import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
-import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -104,7 +103,7 @@ public class LlmService {
     private ChatModel chatModel;
 
     @Autowired
-    private EmbeddingModel embeddingModel;
+    private EmbeddingService embeddingService;
 
     @Autowired
     private McpClientManager mcpClientManager;
@@ -254,12 +253,12 @@ public class LlmService {
             }
             metrics.increment("llm_fallback_used_total", "channel", "text");
             degradedProvider.set("fallback");
-            log.warn("[LLM] 主通道不可用，切换降级通道: {}", primaryEx.getMessage());
+            log.warn("[LLM] 主通道不可用，切换降级通道: {}", LlmFailure.describe(primaryEx));
             try {
                 return chatWithUsageOn("fallback", systemPrompt, userPrompt, temperature, enableThinking);
             } catch (Exception fallbackEx) {
                 throw new BusinessException(50300,
-                        "主/降级 LLM 通道均不可用: " + fallbackEx.getMessage(),
+                        "主/降级 LLM 通道均不可用: " + LlmFailure.describe(fallbackEx),
                         HttpStatus.SERVICE_UNAVAILABLE);
             }
         }
@@ -306,12 +305,12 @@ public class LlmService {
                 return call;
             } catch (Exception e) {
                 lastException = e;
-                log.warn("[LLM] attempt {} 失败: {}", attempt + 1, e.getMessage());
+                log.warn("[LLM] attempt {} 失败: {}", attempt + 1, LlmFailure.describe(e));
                 if (e instanceof GenerationCancelledException) {
                     throw (GenerationCancelledException) e;
                 }
                 if (!LlmRetryPolicy.isRetryable(e)) {
-                    log.warn("[LLM] 非可重试错误，停止重试: {}", e.getMessage());
+                    log.warn("[LLM] 非可重试错误，停止重试");
                     break;
                 }
             }
@@ -331,7 +330,7 @@ public class LlmService {
             llmCircuitBreaker.onFailure(channel);
         }
         throw new BusinessException(50002,
-                "LLM调用失败（已尝试" + maxRetries + "次）: " + (lastException != null ? lastException.getMessage() : "unknown"),
+                "LLM调用失败（已尝试" + maxRetries + "次）: " + LlmFailure.describe(lastException),
                 HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
@@ -409,7 +408,7 @@ public class LlmService {
             }
             metrics.increment("llm_fallback_used_total", "channel", "text-stream");
             degradedProvider.set("fallback");
-            log.warn("[LLM] 流式主通道不可用，切换降级通道: {}", primaryEx.getMessage());
+            log.warn("[LLM] 流式主通道不可用，切换降级通道: {}", LlmFailure.describe(primaryEx));
             if (retryResetHook != null) {
                 try {
                     retryResetHook.run();
@@ -422,7 +421,7 @@ public class LlmService {
                         cancelSignal, enableThinking, retryResetHook);
             } catch (Exception fallbackEx) {
                 throw new BusinessException(50300,
-                        "主/降级 LLM 通道均不可用: " + fallbackEx.getMessage(),
+                        "主/降级 LLM 通道均不可用: " + LlmFailure.describe(fallbackEx),
                         HttpStatus.SERVICE_UNAVAILABLE);
             }
         }
@@ -493,15 +492,12 @@ public class LlmService {
                     if (usage != null) {
                         usageRef.set(usage);
                     }
-                // v7.11(L14): error 信号必须同时释放 latch——Reactor 的 error 不触发
-                // doOnComplete/doOnCancel，否则流中断时外层 await 轮询永不退出（线程死循环）
-                }).doOnError(error -> {
+                // 显式消费异常，避免 Reactor 的默认错误处理将上游响应正文写到日志。
+                // error 和 complete 都必须释放 latch，否则外层轮询无法结束。
+                }).doOnCancel(done::countDown).subscribe(ignored -> { }, error -> {
                     errorRef.set(error);
                     done.countDown();
-                })
-                  .doOnComplete(done::countDown)
-                  .doOnCancel(done::countDown)
-                  .subscribe();
+                }, done::countDown);
 
                 try {
                     while (!done.await(200, TimeUnit.MILLISECONDS)) {
@@ -551,12 +547,12 @@ public class LlmService {
                 return call;
             } catch (Exception e) {
                 lastException = e;
-                log.warn("[LLM] chatStreaming attempt {} 失败: {}", attempt + 1, e.getMessage());
+                log.warn("[LLM] chatStreaming attempt {} 失败: {}", attempt + 1, LlmFailure.describe(e));
                 if (e instanceof GenerationCancelledException) {
                     throw (GenerationCancelledException) e;
                 }
                 if (!LlmRetryPolicy.isRetryable(e)) {
-                    log.warn("[LLM] 流式调用出现非可重试错误，停止重试: {}", e.getMessage());
+                    log.warn("[LLM] 流式调用出现非可重试错误，停止重试");
                     break;
                 }
             }
@@ -570,7 +566,7 @@ public class LlmService {
                         metrics.increment("gen_retry_reset_total");
                         log.warn("[LLM] 流式重试前已通知调用方重置已推送内容 (attempt {})", attempt + 1);
                     } catch (Exception hookEx) {
-                        log.warn("[LLM] retryResetHook 执行失败: {}", hookEx.getMessage());
+                        log.warn("[LLM] retryResetHook 执行失败: {}", LlmFailure.describe(hookEx));
                     }
                 }
                 try {
@@ -588,7 +584,7 @@ public class LlmService {
             llmCircuitBreaker.onFailure(channel);
         }
         throw new BusinessException(50002,
-                "LLM流式调用失败（已尝试" + maxRetries + "次）: " + (lastException != null ? lastException.getMessage() : "unknown"),
+                "LLM流式调用失败（已尝试" + maxRetries + "次）: " + LlmFailure.describe(lastException),
                 HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
@@ -620,9 +616,9 @@ public class LlmService {
                 return call.getText();
             } catch (Exception e) {
                 lastException = e;
-                log.warn("LLM image call attempt {} failed: {}", attempt + 1, e.getMessage());
+                log.warn("LLM image call attempt {} failed: {}", attempt + 1, LlmFailure.describe(e));
                 if (!LlmRetryPolicy.isRetryable(e)) {
-                    log.warn("[LLM] 多模态调用出现非可重试错误，停止重试: {}", e.getMessage());
+                    log.warn("[LLM] 多模态调用出现非可重试错误，停止重试");
                     break;
                 }
             }
@@ -640,7 +636,7 @@ public class LlmService {
             llmCircuitBreaker.onFailure(LlmCircuitBreaker.CHANNEL_MULTIMODAL);
         }
         throw new BusinessException(50002,
-                "LLM多模态调用失败（已尝试" + maxRetries + "次）: " + (lastException != null ? lastException.getMessage() : "unknown"),
+                "LLM多模态调用失败（已尝试" + maxRetries + "次）: " + LlmFailure.describe(lastException),
                 HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
@@ -835,14 +831,14 @@ public class LlmService {
         result.put("provider", provider);
         result.put("model", model);
         result.put("springAiChatModel", chatModel != null);
-        result.put("springAiEmbeddingModel", embeddingModel != null);
+        result.put("springAiEmbeddingModel", embeddingService != null && embeddingService.isConfigured());
         try {
             String response = chat("You are a helpful assistant.", "Reply with the word: ok", 0.0);
             String preview = response.length() > 200 ? response.substring(0, 200) : response;
             result.put("response_preview", preview);
             result.put("status", "success");
         } catch (Exception e) {
-            result.put("response_preview", "Error: " + e.getMessage());
+            result.put("response_preview", "连接失败，请检查部署配置和服务状态 (" + LlmFailure.describe(e) + ")");
             result.put("status", "failed");
         }
         return result;

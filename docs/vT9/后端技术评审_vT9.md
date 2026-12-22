@@ -7,7 +7,7 @@
 ### 1.1 Redis AUTH
 
 ```yaml
-command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-aicasetest-redis}"]
+command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
 ```
 
 后端通过 `REDIS_PASSWORD` 环境变量连接。

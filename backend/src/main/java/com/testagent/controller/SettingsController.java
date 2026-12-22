@@ -6,11 +6,15 @@ import com.testagent.dto.SettingsDTO;
 import com.testagent.dto.UpdateSettingsRequest;
 import com.testagent.service.SettingsService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -21,6 +25,13 @@ public class SettingsController {
 
     @Autowired
     private SettingsService settingsService;
+
+    // 解析异常可能含原始请求片段，不能回显给客户端。
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiResponse<Void> invalidSettingsBody() {
+        return ApiResponse.error(40002, "设置请求格式错误");
+    }
 
     @GetMapping
     public ApiResponse<SettingsDTO> getSettings() {

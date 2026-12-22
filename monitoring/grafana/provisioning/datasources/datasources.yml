@@ -16,7 +16,7 @@ datasources:
     database: ${MYSQL_DATABASE:-aicasetest}
     user: ${MYSQL_USERNAME:-aicasetest}
     secureJsonData:
-      password: ${MYSQL_PASSWORD:-aicasetest123}
+      password: ${MYSQL_PASSWORD}
     jsonData:
       maxOpenConns: 5
       maxIdleConns: 2

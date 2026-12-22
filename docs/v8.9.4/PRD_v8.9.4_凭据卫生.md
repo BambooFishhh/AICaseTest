@@ -6,7 +6,7 @@
 
 - **N1**：SSE 票据存内存 Map——多实例下 A 实例签发 B 实例无效（水平扩展真实阻断点）；且 `JwtAuthFilter` 对**所有路径**接受 `?ticket=`，票据 TTL 内泄露可调用全部 API；
 - **N2**：媒体资源 `?token=<12h 完整 JWT>` 曝给浏览器历史/访问日志/Referer；
-- **N3**：DataInitializer 保留 `${app.admin.password:admin123}` 弱回退默认，时序变动会静默复活弱口令初始化。
+- **N3**：DataInitializer 保留 `${app.admin.password:[旧口令已移除]}` 弱回退默认，时序变动会静默复活弱口令初始化。
 
 ## 二、范围与验收
 

@@ -26,6 +26,19 @@ class EmbeddingServiceTest {
     }
 
     @Test
+    void missingEmbeddingCredentialsCannotReuseChatCredentials() {
+        EmbeddingModel model = mock(EmbeddingModel.class);
+        EmbeddingService service = new EmbeddingService();
+        service.configureEmbedding(model, "  ");
+        assertFalse(service.isConfigured());
+        assertTrue(service.embed("hello").isEmpty());
+        assertEquals(-1, service.getDimensions());
+        org.mockito.Mockito.verifyNoInteractions(model);
+        service.configureEmbedding(model, java.util.UUID.randomUUID().toString());
+        assertTrue(service.isConfigured());
+    }
+
+    @Test
     void embedReturnsFloatList() {
         setUp(new float[]{1.0f, 2.0f, 3.0f}, 3);
 

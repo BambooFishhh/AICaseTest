@@ -5,3 +5,13 @@ target/
 *.log
 data/
 outputs/
+**/.env
+**/.env.*
+**/secrets
+**/certs
+**/backups
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks

@@ -197,7 +197,7 @@
 |---|---|---|
 | `security/SseTicketService.java` | 重构 | **N1①** 双实现：APP_REDIS_ENABLED=true 时票据写 Redis（SETEX 带 TTL，多实例互通）；未启用回落内存 Map（单实例语义）。key 前缀 `sse:ticket:` |
 | `security/JwtAuthFilter.java` | 修改 | **N1②/N2** `?ticket=` 接受范围限定白名单（SSE 流式端点 + 媒体端点），其余路径忽略该参数——票据泄露不再等于全部 API 泄露；媒体 `?token=`（12h 长期 JWT）进入废弃期：保持可用但每次 WARN |
-| `config/DataInitializer.java` | 修改 | **N3** `${app.admin.password:admin123}` 回退默认移除 + run() 入口空值确定性抛 IllegalStateException（不依赖 SecurityKeyGuard 时序） |
+| `config/DataInitializer.java` | 修改 | **N3** `${app.admin.password:[旧口令已移除]}` 回退默认移除 + run() 入口空值确定性抛 IllegalStateException（不依赖 SecurityKeyGuard 时序） |
 
 ### 前端变更
 

@@ -1,5 +1,14 @@
 # 敏感信息
+# Local credentials and signing material
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets/
 
 # 本地会话工作目录（压测脚本含临时凭据，不入库/不进CI）
 .zcode/

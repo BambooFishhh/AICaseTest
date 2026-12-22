@@ -11,7 +11,6 @@ import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
-import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.test.util.ReflectionTestUtils;
 import reactor.core.publisher.Flux;
 
@@ -40,7 +39,7 @@ class LlmServiceTest {
     private ChatClient.StreamResponseSpec streamSpec;
     private TelemetryService telemetryService;
     private ChatModel chatModel;
-    private EmbeddingModel embeddingModel;
+    private EmbeddingService embeddingService;
     private LlmService llmService;
 
     private void setUpSuccessChain(ChatResponse response) {
@@ -51,7 +50,8 @@ class LlmServiceTest {
         streamSpec = mock(ChatClient.StreamResponseSpec.class);
         telemetryService = mock(TelemetryService.class);
         chatModel = mock(ChatModel.class);
-        embeddingModel = mock(EmbeddingModel.class);
+        embeddingService = mock(EmbeddingService.class);
+        when(embeddingService.isConfigured()).thenReturn(true);
 
         when(builder.build()).thenReturn(chatClient);
         when(chatClient.prompt()).thenReturn(spec);
@@ -66,7 +66,7 @@ class LlmServiceTest {
         llmService = new LlmService();
         ReflectionTestUtils.setField(llmService, "chatClientBuilder", builder);
         ReflectionTestUtils.setField(llmService, "chatModel", chatModel);
-        ReflectionTestUtils.setField(llmService, "embeddingModel", embeddingModel);
+        ReflectionTestUtils.setField(llmService, "embeddingService", embeddingService);
         ReflectionTestUtils.setField(llmService, "telemetryService", telemetryService);
         ReflectionTestUtils.setField(llmService, "model", "qwen3.7-max");
     }
@@ -149,7 +149,8 @@ class LlmServiceTest {
         callSpec = mock(ChatClient.CallResponseSpec.class);
         telemetryService = mock(TelemetryService.class);
         chatModel = mock(ChatModel.class);
-        embeddingModel = mock(EmbeddingModel.class);
+        embeddingService = mock(EmbeddingService.class);
+        when(embeddingService.isConfigured()).thenReturn(true);
 
         when(builder.build()).thenReturn(chatClient);
         when(chatClient.prompt()).thenReturn(spec);
@@ -162,13 +163,14 @@ class LlmServiceTest {
         llmService = new LlmService();
         ReflectionTestUtils.setField(llmService, "chatClientBuilder", builder);
         ReflectionTestUtils.setField(llmService, "chatModel", chatModel);
-        ReflectionTestUtils.setField(llmService, "embeddingModel", embeddingModel);
+        ReflectionTestUtils.setField(llmService, "embeddingService", embeddingService);
         ReflectionTestUtils.setField(llmService, "telemetryService", telemetryService);
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> llmService.chat("sys", "user", 0.4));
 
-        assertTrue(ex.getMessage().contains("upstream exploded"));
+        assertTrue(ex.getMessage().contains("RuntimeException"));
+        assertFalse(ex.getMessage().contains("upstream exploded"));
         verify(telemetryService, never()).recordLlmCall(any());
     }
 
@@ -191,6 +193,19 @@ class LlmServiceTest {
         assertTrue((Boolean) result.get("springAiChatModel"));
     }
 
+    @Test
+    void testConnectionDoesNotExposeProviderErrorBody() {
+        setUpSuccessChain(response("ok", 1, 1, 2));
+        String marker = java.util.UUID.randomUUID().toString();
+        when(callSpec.chatResponse()).thenThrow(new RuntimeException("HTTP 401 invalid credential " + marker));
+
+        Map<String, Object> result = llmService.testConnection();
+
+        assertEquals("failed", result.get("status"));
+        assertTrue(result.get("response_preview").toString().contains("HTTP 401"));
+        assertFalse(result.toString().contains(marker));
+    }
+
     // ==================== v7.11(L14): 流式错误处理 ====================
     // 背景：error 信号不释放 latch → 外层 await 轮询死循环（线程挂死）；
     // 且 catch 块先查取消标志，真实网络错误被谎报为"用户取消生成"。
@@ -199,7 +214,7 @@ class LlmServiceTest {
     void streamingErrorReleasesLatchAndReportsRealCause() {
         setUpSuccessChain(response("x", 1, 1, 2));
         when(streamSpec.chatResponse())
-                .thenReturn(Flux.error(new RuntimeException("network broken")));
+                .thenReturn(Flux.error(new IllegalStateException("network broken")));
         ReflectionTestUtils.setField(llmService, "maxRetries", 1);
 
         long start = System.currentTimeMillis();
@@ -208,7 +223,8 @@ class LlmServiceTest {
         long elapsed = System.currentTimeMillis() - start;
 
         // L14 回归点 1：如实上报真实错误，不得谎报为用户取消
-        assertTrue(ex.getMessage().contains("network broken"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("IllegalStateException"), ex.getMessage());
+        assertFalse(ex.getMessage().contains("network broken"), ex.getMessage());
         assertFalse(ex.getMessage().contains("取消"), ex.getMessage());
         // L14 回归点 2：latch 被 error 信号释放，没有陷入 await 死循环
         assertTrue(elapsed < 5000, "应在 5 秒内失败，实际耗时 " + elapsed + "ms");

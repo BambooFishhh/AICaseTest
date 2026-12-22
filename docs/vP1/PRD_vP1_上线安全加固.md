@@ -39,7 +39,7 @@
 
 - 新增 `ProductionGuard`（仅 prod profile）：
   - `APP_JWT_SECRET` 为空、等于默认值或长度 < 32 判为违规。
-  - `APP_ADMIN_PASSWORD` 为空、等于 `admin123` 或长度 < 12 判为违规。
+  - `APP_ADMIN_PASSWORD` 为空、等于 `[旧口令已移除]` 或长度 < 12 判为违规。
   - `APP_ENFORCE_SECURITY=true`（prod 默认）时启动抛异常阻断；`false` 时仅 ERROR 日志告警。
   - `LLM_API_KEY` 为空时 WARN 日志提示。
 

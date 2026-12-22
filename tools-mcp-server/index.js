@@ -17,7 +17,8 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 
 const bridgeUrl = (process.env.MCP_BRIDGE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
-const bridgeToken = process.env.MCP_BRIDGE_TOKEN || 'aicasetest-mcp-local';
+const bridgeToken = process.env.MCP_BRIDGE_TOKEN;
+if (!bridgeToken?.trim()) throw new Error('MCP_BRIDGE_TOKEN is required');
 
 const TOOL_ENDPOINTS = {
   semantic_search: 'semantic-search',

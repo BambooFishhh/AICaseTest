@@ -13,7 +13,7 @@ class ProductionGuardTest {
         ProductionGuard guard = new ProductionGuard();
         ReflectionTestUtils.setField(guard, "enforce", true);
         ReflectionTestUtils.setField(guard, "jwtSecret", ProductionGuard.DEFAULT_JWT_SECRET);
-        ReflectionTestUtils.setField(guard, "adminPassword", ProductionGuard.DEFAULT_ADMIN_PASSWORD);
+        ReflectionTestUtils.setField(guard, "adminPassword", "short");
         ReflectionTestUtils.setField(guard, "llmApiKey", "test-key");
         ReflectionTestUtils.setField(guard, "mcpBridgeToken", "custom-strong-mcp-token");
 

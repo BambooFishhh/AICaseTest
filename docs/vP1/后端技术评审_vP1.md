@@ -12,7 +12,7 @@
 public class ProductionGuard implements CommandLineRunner {
     @Override
     public void run(String... args) {
-        // JWT Secret < 32 或默认值；管理员密码 < 12 或 admin123 → 违规
+        // JWT Secret < 32 或默认值；管理员密码 < 12 或 [旧口令已移除] → 违规
         // enforce=true 抛异常，false 仅 ERROR 日志
     }
 }

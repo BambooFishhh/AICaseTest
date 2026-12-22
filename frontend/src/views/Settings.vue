@@ -22,7 +22,7 @@
       <div class="section-head">
         <div class="section-head-text">
           <h2 class="section-title">LLM 配置</h2>
-          <p class="section-desc">配置大模型服务商、模型与认证参数</p>
+          <p class="section-desc">请在后端通过环境变量 LLM_API_KEY 和 LLM_EMBEDDING_API_KEY 配置密钥。</p>
         </div>
         <el-icon :size="28" class="section-icon"><Setting /></el-icon>
       </div>
@@ -50,17 +50,7 @@
             />
           </el-form-item>
 
-          <el-form-item label="API Key">
-            <el-input
-              v-model="form.llmApiKey"
-              type="password"
-              show-password
-              placeholder="请输入 API Key"
-              size="large"
-            />
-          </el-form-item>
-
-          <el-form-item label="Base URL">
+          <el-form-item label="Base URL" class="base-url">
             <el-input
               v-model="form.llmBaseUrl"
               placeholder="例如 https://api.xiaomimimo.com/v1"
@@ -166,7 +156,6 @@ const loading = ref(false)
 const saving = ref(false)
 const testing = ref(false)
 const testResult = ref(null)
-const originalApiKey = ref('')
 // v3.17: 默认生成参数
 const savingDefaults = ref(false)
 const defaultParams = ref({
@@ -178,7 +167,6 @@ const defaultParams = ref({
 const form = reactive({
   llmProvider: '',
   llmModel: '',
-  llmApiKey: '',
   llmBaseUrl: ''
 })
 
@@ -189,9 +177,7 @@ async function loadSettings() {
     const data = res.data || {}
     form.llmProvider = data.llmProvider || ''
     form.llmModel = data.llmModel || ''
-    form.llmApiKey = data.llmApiKey || ''
     form.llmBaseUrl = data.llmBaseUrl || ''
-    originalApiKey.value = form.llmApiKey
   } finally {
     loading.value = false
   }
@@ -229,23 +215,10 @@ function openApiDocs() {
   window.open('/swagger-ui/index.html', '_blank')
 }
 
-function buildPayload() {
-  const payload = {
-    llmProvider: form.llmProvider,
-    llmModel: form.llmModel,
-    llmBaseUrl: form.llmBaseUrl
-  }
-  // 后端返回的 API Key 是脱敏值，仅在用户修改时才提交
-  if (form.llmApiKey && form.llmApiKey !== originalApiKey.value) {
-    payload.llmApiKey = form.llmApiKey
-  }
-  return payload
-}
-
 async function handleSave() {
   saving.value = true
   try {
-    await updateSettings(buildPayload())
+    await updateSettings(form)
     ElMessage.success('配置保存成功')
     await loadSettings()
   } finally {
@@ -352,6 +325,10 @@ onMounted(() => {
 
   .el-select {
     width: 100%;
+  }
+
+  .base-url {
+    grid-column: 1 / -1;
   }
 }
 

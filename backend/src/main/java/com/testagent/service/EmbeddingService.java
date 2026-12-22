@@ -25,8 +25,13 @@ public class EmbeddingService {
     // v8.8.1(10.3): 独立熔断通道名
     public static final String CHANNEL_EMBEDDING = "embedding";
 
-    @Autowired
     private EmbeddingModel embeddingModel;
+
+    // Spring AI 可能回退到通用聊天密钥。未指定向量密钥时禁止向该端点发请求。
+    @Autowired
+    void configureEmbedding(EmbeddingModel model, @Value("${spring.ai.openai.embedding.api-key:}") String key) {
+        embeddingModel = key.isBlank() ? null : model;
+    }
 
     // v7.14(E17): 失败日志带模型名——404（模型不存在）/401（密钥）一眼可判
     @Value("${spring.ai.openai.embedding.options.model:}")
@@ -63,10 +68,13 @@ public class EmbeddingService {
      * v6.0: 当前 embedding 模型输出维度（用于校验 Milvus 集合维度）。
      */
     public int getDimensions() {
+        if (!isConfigured()) {
+            return -1;
+        }
         try {
             return embeddingModel.dimensions();
         } catch (Exception e) {
-            log.debug("Embedding model dimensions unavailable: {}", e.getMessage());
+            log.debug("Embedding model dimensions unavailable: {}", LlmFailure.describe(e));
             return -1;
         }
     }
@@ -95,7 +103,7 @@ public class EmbeddingService {
                 return result;
             } catch (Exception e) {
                 // v7.14(E17): 带模型名诊断——404=模型不存在（端点/模型名错配），401=密钥问题
-                log.warn("Embedding failed (model={}): {}", embeddingModelName, e.getMessage());
+                log.warn("Embedding failed (model={}): {}", embeddingModelName, LlmFailure.describe(e));
                 if (circuitBreaker != null && isRetryable(e)) {
                     circuitBreaker.onFailure(CHANNEL_EMBEDDING);
                 }
@@ -114,7 +122,7 @@ public class EmbeddingService {
             log.info("Embedding 走降级端点成功");
             return result;
         } catch (Exception e) {
-            log.warn("Embedding fallback failed: {}", e.getMessage());
+            log.warn("Embedding fallback failed: {}", LlmFailure.describe(e));
             return List.of();
         }
     }

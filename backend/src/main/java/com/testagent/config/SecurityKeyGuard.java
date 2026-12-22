@@ -36,6 +36,9 @@ public class SecurityKeyGuard implements InitializingBean {
     @Value("${app.mcp.bridge-token:}")
     private String mcpBridgeToken;
 
+    @Value("${llm.base-url:}")
+    private String llmBaseUrl;
+
     @Override
     public void afterPropertiesSet() {
         // v8.5: 键名与 application.yml 占位符一一对应，缺失时逐项指明环境变量名
@@ -52,8 +55,11 @@ public class SecurityKeyGuard implements InitializingBean {
         if (isBlank(mcpBridgeToken)) {
             missing.add("MCP_BRIDGE_TOKEN");
         }
+        if (isBlank(llmBaseUrl)) {
+            missing.add("LLM_BASE_URL");
+        }
         if (!missing.isEmpty()) {
-            throw new IllegalStateException("安全密钥缺失，拒绝启动。请在根目录 .env 或环境中配置: "
+            throw new IllegalStateException("安全配置缺失，拒绝启动。请在根目录 .env 或环境中配置: "
                     + String.join(", ", missing)
                     + "（参照 .env.example；任何 profile 下均必填）");
         }

@@ -96,18 +96,17 @@ flowchart TB
 cp .env.example .env
 ```
 
-编辑 `.env` 至少填入以下变量——**任何 profile 下四把安全密钥缺失任一项后端拒绝启动**（本地开发允许弱值，生产另有强度校验）：
+将凭据放在受限的本地环境或部署平台的密钥管理服务中。不要把填好值的文件提交到 Git。环境变量模板见 [.env.example](.env.example)。
 
-```
-APP_JWT_SECRET=...
-APP_ADMIN_PASSWORD=...        # admin 初始密码，首次登录强制修改
-MILVUS_PASSWORD=...
-MCP_BRIDGE_TOKEN=...
-LLM_API_KEY=...               # Agent 模式执行与生成必需
-LLM_BASE_URL=... / LLM_MODEL=...
-```
+- 启动后端需要 `APP_JWT_SECRET`（至少 32 个字符）、`APP_ADMIN_PASSWORD`（至少 12 个字符）、`MCP_BRIDGE_TOKEN` 和 `MILVUS_PASSWORD`。各项独立随机生成。
+- Docker Compose 还需要填写模板中的 MySQL、Redis、MinIO、Milvus 和 Grafana 凭据。Compose 将 `MILVUS_ROOT_PASSWORD` 映射为后端的 `MILVUS_PASSWORD`。
+- 模型凭据只在后端配置。设置 `LLM_API_KEY` 和 `LLM_EMBEDDING_API_KEY`，明确填写可信的 `LLM_BASE_URL`，分别核对两个服务的地址和模型。缺少向量密钥时跳过向量请求，避免跨服务使用聊天密钥。旧版设置页保存的 Key 将在升级启动时清除，旧客户端提交非空 Key 会被拒绝。
+- `scripts/redeploy-local.ps1` 仅读取当前进程的环境变量，不自动加载 `.env`。除后端必需项外，设置 `MYSQL_PASSWORD`、`REDIS_PASSWORD`、两个模型 Key 及各自可信的 HTTPS 地址 `LLM_BASE_URL` 和 `LLM_EMBEDDING_BASE_URL`。
+- `scripts/backup-v5.ps1` 备份 MySQL 时读取 `MYSQL_PWD`。压测登录读取 `K6_ADMIN_PASSWORD`。
 
-其余可选项（连接池、RAG、限流、执行超时等）见 [.env.example](.env.example) 内注释。
+提交前在仓库根目录运行 `python scripts/check-secrets.py`，检查已跟踪文件中的密钥格式和部署配置。脚本只报告位置和类别。
+
+**升级已有环境**　先在服务端轮换所有曾公开的凭据，再更新部署配置并重建容器。已有管理员账户和数据库用户须单独改密。轮换 JWT 签名密钥会使旧会话失效。妥善清理旧缓存、备份及日志，不要把旧分支合并回已清理的历史。
 
 ### Docker 一键启动（推荐）
 

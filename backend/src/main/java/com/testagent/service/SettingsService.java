@@ -28,12 +28,11 @@ public class SettingsService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Cacheable(value = "settings", key = "'llm'")
+    @Cacheable(value = "settings", key = "'llm-public'")
     public SettingsDTO getSettings() {
         return SettingsDTO.builder()
                 .llmProvider(getSetting("llm_provider", ""))
                 .llmModel(getSetting("llm_model", ""))
-                .llmApiKey(getSetting("llm_api_key", ""))
                 .llmBaseUrl(getSetting("llm_base_url", ""))
                 .build();
     }
@@ -41,14 +40,14 @@ public class SettingsService {
     @Transactional
     @CacheEvict(value = "settings", allEntries = true)
     public void updateSettings(UpdateSettingsRequest req) {
+        if (req.isApiKeySupplied()) {
+            throw new BusinessException(40002, "API Key 仅支持通过部署环境配置", HttpStatus.BAD_REQUEST);
+        }
         if (req.getLlmProvider() != null) {
             saveSetting("llm_provider", req.getLlmProvider());
         }
         if (req.getLlmModel() != null) {
             saveSetting("llm_model", req.getLlmModel());
-        }
-        if (req.getLlmApiKey() != null) {
-            saveSetting("llm_api_key", req.getLlmApiKey());
         }
         if (req.getLlmBaseUrl() != null) {
             saveSetting("llm_base_url", req.getLlmBaseUrl());

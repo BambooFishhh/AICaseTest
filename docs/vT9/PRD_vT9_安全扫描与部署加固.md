@@ -35,7 +35,7 @@
 
 ### 3.3 Redis AUTH
 
-- compose：`redis-server --requirepass ${REDIS_PASSWORD:-aicasetest-redis}`
+- compose：`redis-server --requirepass ${REDIS_PASSWORD}`
 - backend：注入 `REDIS_PASSWORD`，`spring.data.redis.password` 自动读取
 
 ### 3.4 CI

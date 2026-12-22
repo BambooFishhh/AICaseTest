@@ -17,9 +17,10 @@ export const options = {
 };
 
 export function setup() {
+  if (!__ENV.K6_ADMIN_PASSWORD) throw new Error('K6_ADMIN_PASSWORD is required');
   const login = http.post(`${BASE_URL}/api/auth/login`, JSON.stringify({
     username: __ENV.K6_ADMIN_USER || 'admin',
-    password: __ENV.K6_ADMIN_PASSWORD || 'admin123',
+    password: __ENV.K6_ADMIN_PASSWORD,
   }), { headers: { 'Content-Type': 'application/json' } });
   check(login, { 'login 200': (r) => r.status === 200 });
   return { token: login.json('data.token') };

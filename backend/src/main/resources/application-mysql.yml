@@ -4,7 +4,7 @@ spring:
     url: ${MYSQL_URL:jdbc:mysql://localhost:3308/aicasetest?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: ${MYSQL_USERNAME:aicasetest}
-    password: ${MYSQL_PASSWORD:aicasetest123}
+    password: ${MYSQL_PASSWORD}
     # v5.7: Hikari 连接池调优（异步执行/生成场景需要更高并发连接）
     # v8.9.2(12.1): 池容量与任务线程池对齐——analysis 6 + generation 6 + execution 12 + semantic 2
     # = 26 任务线程，叠加 HTTP 短请求并发；40 ≥ 26+余量，避免高峰期任务线程阻塞在连接获取

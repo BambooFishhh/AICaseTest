@@ -1,11 +1,17 @@
 import request from './request'
 
-export function getSettings() {
-  return request.get('/settings')
+// 仅传递可编辑字段，防止旧版接口返回的敏感配置进入状态或被回传。
+function editableSettings({ llmProvider, llmModel, llmBaseUrl }) {
+  return { llmProvider, llmModel, llmBaseUrl }
+}
+
+export async function getSettings() {
+  const res = await request.get('/settings')
+  return res.data ? { ...res, data: editableSettings(res.data) } : res
 }
 
 export function updateSettings(data) {
-  return request.put('/settings', data)
+  return request.put('/settings', editableSettings(data))
 }
 
 export function testLlm() {

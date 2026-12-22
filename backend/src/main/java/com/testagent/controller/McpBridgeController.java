@@ -64,7 +64,7 @@ public class McpBridgeController {
     @Autowired
     private VueAnalyzer vueAnalyzer;
 
-    @Value("${app.mcp.bridge-token:aicasetest-mcp-local}")
+    @Value("${app.mcp.bridge-token:}")
     private String bridgeToken;
 
     // v8.5: /api/mcp/** 来源白名单——默认仅回环，反代部署可经 APP_MCP_ALLOWED_REMOTE_ADDRS 注入额外 IP

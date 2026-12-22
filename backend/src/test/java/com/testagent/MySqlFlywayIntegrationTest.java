@@ -17,6 +17,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -40,11 +41,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         "app.mcp.enabled=false",
         "app.milvus.enabled=false",
         "app.redis.enabled=false",
-        // v8.5: SecurityKeyGuard 全 profile 必填，测试上下文显式补键
-        "app.jwt.secret=integration-test-jwt-secret-0123456789abcdef",
-        "app.admin.password=integration-test-admin-pw",
-        "app.milvus.password=integration-test-milvus-pw",
-        "app.mcp.bridge-token=integration-test-mcp-token",
         "spring.flyway.enabled=true",
         "spring.flyway.locations=classpath:db/migration/mysql",
         "spring.flyway.baseline-on-migrate=true",
@@ -57,11 +53,15 @@ class MySqlFlywayIntegrationTest {
     static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0.29")
             .withDatabaseName("aicasetest")
             .withUsername("aicasetest")
-            .withPassword("aicasetest123")
+            .withPassword(UUID.randomUUID().toString())
             .withStartupTimeout(Duration.ofMinutes(5));
 
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {
+        for (String name : new String[]{"app.jwt.secret", "app.admin.password", "app.milvus.password", "app.mcp.bridge-token"}) {
+            String value = UUID.randomUUID().toString();
+            registry.add(name, () -> value);
+        }
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
@@ -80,7 +80,9 @@ class MySqlFlywayIntegrationTest {
     void flywayMigrationsAreApplied() {
         Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Integer.class);
-        assertTrue(count != null && count >= 2, "V1/V2 migrations should be applied");
+        assertTrue(count != null && count >= 19, "V1 through V19 migrations should be applied");
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '19' AND success = 1", Integer.class));
     }
 
     @Test

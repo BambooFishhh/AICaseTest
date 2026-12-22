@@ -24,7 +24,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD 必须设置}"]
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysqladmin ping -h localhost -u root']
       interval: 10s
       timeout: 5s
       retries: 10
@@ -50,7 +50,7 @@ services:
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
       interval: 10s
       timeout: 5s
       retries: 10
@@ -159,7 +159,7 @@ services:
       # 纯文本任务用它、视觉多模态仍用 LLM_MODEL(mimo-v2.5)。见 application.yml 注释。
       - LLM_TEXT_MODEL=${LLM_TEXT_MODEL:-}
       - EXECUTOR_LLM_CONCURRENCY=${EXECUTOR_LLM_CONCURRENCY:-4}
-      - LLM_BASE_URL=${LLM_BASE_URL:-https://opencode.ai/zen/go/v1}
+      - LLM_BASE_URL=${LLM_BASE_URL:-}
       # embedding 独立端点与 key（chat 继续走 LLM_BASE_URL / LLM_API_KEY）
       # v7.14(E17): 默认端点/模型修正——原 `:-` 空默认把变量设为空串，Spring 占位符
       # 对"已设置但为空"不回落 yml 默认值，空 base-url 落到 api.openai.com + 不存在的

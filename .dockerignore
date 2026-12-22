@@ -9,4 +9,13 @@ frontend/dist
 mcp-server/node_modules
 playwright-mcp-server/node_modules
 docs
-.env
+**/.env
+**/.env.*
+**/secrets
+**/certs
+**/backups
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
